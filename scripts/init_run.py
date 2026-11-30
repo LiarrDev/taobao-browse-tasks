@@ -50,14 +50,8 @@ def main() -> int:
     parser.add_argument(
         "--module",
         default="both",
-        # TEMP(双十一临时活动): "live" 是临时模块，活动下线后连同 SKILL.md 临时章节、
-        # references/temp-double11-live.md 与 README 里的临时说明一并删除。
-        # TEMP(双十一赛车临时活动): "race" 同样是临时模块，活动下线后连同 SKILL.md 的
-        # TEMP-DOUBLE11-RACE 标记块、references/temp-double11-race.md 一并删除。
-        choices=["farm", "coins", "both", "live", "race", "signin", "blackbox", "welfare", "paipaile"],
+        choices=["farm", "coins", "both", "signin", "blackbox", "welfare", "paipaile"],
         help="farm=芭芭农场, coins=淘金币, both=两个都跑 (default: both), "
-             "live=双十一直播体力(临时活动, 仅用户主动触发), "
-             "race=双十一赛车活动(临时活动, 仅用户主动触发), "
              "signin=淘宝签到·红包签到赚元宝(仅用户主动触发), "
              "blackbox=小黑盒集钥匙(仅用户主动触发), "
              "welfare=淘宝福利购(deeplink 入口, 仅用户主动触发), "
@@ -135,14 +129,10 @@ def main() -> int:
         else:
             print(f"[screen] 熄屏时间记录失败：{screen_state.get('error')}", file=sys.stderr)
 
-    # TEMP(双十一临时活动): "live" 映射随临时模块一起删除即可。
-    # TEMP(双十一赛车临时活动): "race" 映射同样随临时模块一起删除即可。
     module_names = {
         "both": ["芭芭农场", "淘金币"],
         "farm": ["芭芭农场"],
         "coins": ["淘金币"],
-        "live": ["直播体力"],
-        "race": ["赛车活动"],
         "signin": ["淘宝签到"],
         "blackbox": ["小黑盒"],
         "welfare": ["淘宝福利购"],

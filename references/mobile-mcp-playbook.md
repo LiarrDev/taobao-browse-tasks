@@ -1,6 +1,6 @@
 # mobile-mcp 操作手册
 
-工具是延迟加载的：列表里没有 `mobile_*` 就先 ToolSearch 按精确名加载，再用 DeferExecuteTool 调用。下面所有工具都以 `mcp__mobile-mcp__` 开头。
+工具可能延迟加载：若当前 Agent 的工具列表里没有 `mobile_*`，先用它提供的 MCP 工具发现/加载机制按精确名加载；已直接可用就直接调用。下面所有工具都以 `mcp__mobile-mcp__` 开头。
 
 ## 核心工具
 
@@ -21,7 +21,7 @@
 
 ## device 与 ref
 
-- 交互类工具都要传 `device`，取 `mobile_list_available_devices` 的 **`id` 字段**（如 `2KE0219B16002658`），不是 name / model。
+- 交互类工具都要传 `device`，取 `mobile_list_available_devices` 的 **`id` 字段**（如 `<device-id>`），不是 name / model。
 - ref（形如 `@e5`）**只在当前屏幕布局不变时有效**。以下情况必须重新 list：任何点击导致跳转或弹层开关、列表刷新/新增/重排、按 BACK 之后、勾选/展开/收起等局部布局变化。
 - **禁止**：拿到列表 ref 后去别的页面转一圈，回来用旧 ref 点第二个任务。
 

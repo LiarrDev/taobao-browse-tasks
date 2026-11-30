@@ -12,9 +12,9 @@
              -> 详情静置 N 秒 -> 逐次 BACK 判落点回弹层
     UNKNOWN  未知容器 -> 停手，留证交人工
 
-用法（先自己看 race_probe.py 的 buttons_y 或 list 结果，确认这一行是浏览类再传 y）：
+用法（先用 list / 截图确认这一行是浏览类再传 y）：
     python3 scripts/browse_round.py \
-      --device 2KE0219B16002658 --run-dir .taobao-task-runs/20261105-115406 \
+      --device <serial> --run-dir .taobao-task-runs/20261105-115406 \
       --y 958 --rounds 9,10 --rest 27 --static 20
 
 注意：本脚本**不判断这一行是什么任务**——第三方/玩法行被点中会跳走。
@@ -113,7 +113,7 @@ class Device:
 def button_centers(im, x_from=None):
     """按钮列色块中心 y 列表（默认扫右侧 x∈[0.80W, 0.95W]）
 
-    淘宝各模块弹层的按钮配色不同：淘金币/赛车是红色，芭芭农场是绿色，
+    淘宝各模块弹层的按钮配色不同：淘金币是红色，芭芭农场是绿色，
     所以红、绿两族都算，只看「高饱和纯色块」这层共性。
     """
     w, h = im.size
