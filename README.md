@@ -120,7 +120,7 @@ iOS 上的差异主要在这几处，遇到时可据此调整：设备发现与�
 ## 文件结构
 
 ```
-SKILL.md                            主流程（阶段 -1 ~ 阶段 4）
+SKILL.md                            主流程（硬规则 + 落地页形态 + 阶段 0~4）
 references/task-classification.md   任务白/黑名单判定规则
 references/module-entry.md          各模块的入口路径与 UI 锚点
 references/mobile-mcp-playbook.md   mobile-mcp 工具清单与坐标换算
