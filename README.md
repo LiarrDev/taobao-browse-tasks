@@ -132,7 +132,12 @@ scripts/screen_timeout.py           记录 / 临时调长 / 恢复手机熄屏�
 scripts/prune_runs.py               单独清理运行目录：默认干跑，--apply 真删
 scripts/log_task.py                 记录单条任务结果，--finish 生成报告
 scripts/keepalive_swipe.py          拟人化滑动（贝塞尔弧线 + 变速 + 抖动）+ 验证弹窗拦截（退出码 42）
-scripts/browse_round.py             单轮执行器：点已确认的浏览行 → 按落地形态分流（含搜索页自动点词）→ 回弹层
+scripts/tbui.py                     本地读 UI 树（mobilecli dump ui，回落 uiautomator 落盘），零模型 token
+scripts/task_list.py                本地解析任务弹层：配对标题/副标题/按钮 → 分类 → 每行一条压缩输出 + 余额
+scripts/run_module.py               整模块编排器：读列表 → 选行 → 连跑若干轮 → 回读 (n/N) 判入账 → 拉黑 → 单行 JSON
+scripts/ocr_text.jxa                截图 OCR（macOS 系统 Vision，osascript 运行，无需编译）：弹层 dump 冻结时由 run_module 兜底识屏
+scripts/ocr_text.ps1                截图 OCR（Windows 系统 Windows.Media.Ocr，PowerShell 运行）：同上，Windows 平台的对应实现
+scripts/browse_round.py             轮次执行器：点已确认的浏览行 → 按落地形态分流（含搜索页自动点词）→ 回弹层；`--rounds N` 批量连跑，也是 run_module 的逐轮引擎
 scripts/diff_shots.py               比对两张截图，判定任务弹层是否已滚到底
 ```
 

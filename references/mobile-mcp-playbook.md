@@ -36,9 +36,24 @@
 
 `mobile_take_screenshot` 会把画面缩到 `maxSize`（默认 1024）以内，返回信息里有「截图坐标 → 屏幕坐标」系数。**按系数换算后再传 `x,y`**，把截图像素当屏幕坐标是错的。参考：屏宽 1176、缩到 1024 时系数 ≈ 1.148（`maxSize=720` 时 ≈ 1.633）。
 
-## 读数字锚点：优先裁图，别整屏 list
+## 读数字锚点：脚本本地读文字，别把整屏喂给模型
 
-弹层整屏 list 一次 300+ 行、token 很贵，而判入账只要两个数字（顶部余额、目标行 `(n/N)`）。更省的做法是截一张图后裁两段拼起来：
+弹层整屏 list 一次 200~300 行、`json` 十几 KB，而判入账只要两个数字（余额、目标行 `(n/N)`）。**默认走 `scripts/task_list.py`**：它在本地读同一棵 UI 树，只打印每行一条压缩记录 + `BAL` 余额行，模型看到的是几百字节。
+
+```bash
+python3 scripts/task_list.py --device <serial> --module farm
+# BAL 施肥，肥料12301751，可施肥20502次
+# #1 BROWSE 0/15 发现精选好物 | 浏览15秒得 +900 | tap 1005,945
+```
+
+底层通道（`scripts/tbui.py` 已封装）：
+
+- **首选 `mobilecli dump ui --format json`**（mobile-mcp 1.0.21 起用的同款 agent，2~4 秒/次，带 text + rect + ref）。
+- **回落 `uiautomator dump /sdcard/tb_ui.xml` + `exec-out cat`**。本机实测：`/dev/tty` 恒定返回 `Killed`，但落文件通道可用（整树 117KB，`--compressed` 32KB）；也有机型反过来，所以两条都留。
+- ⚠️ **连带后果：`keepalive_swipe.py` 的验证拦截依赖 `uiautomator dump`**。该命令被 `Killed`（exit 137）时 dump 恒空 → 滑块 / 人脸**不会被检出**，脚本照样打印 `{"status":"OK"}`。**别把这个 OK 当成「没触发风控」**：每 2~3 轮补一张截图看一眼。
+- 真正的兜底才是 `mobile_list_elements_on_screen`（text 格式），且只在你需要「交互 ref」时才用。
+
+### 文字读不出来时：裁图
 
 ```bash
 adb -s <serial> exec-out screencap -p > shot.png
@@ -53,10 +68,7 @@ c.paste(a, (0, 0)); c.paste(b, (0, a.height+10)); c.save('anchors.png')
 PY
 ```
 
-这张约 760×590 的小图交给模型，一次调用同时拿到余额与 `(n/N)`。整屏 list 只在**需要新 ref 或精确坐标**时才发。
-
-- ⚠️ **不要用 `adb shell uiautomator dump` 省 token**：本机实测返回空（mobile-mcp 的 uiautomator 通道占着）。要文本走 `mobile_list_elements_on_screen`，要省走截图裁剪。
-- ⚠️ **连带后果：`keepalive_swipe.py` 的验证拦截在本机静默失效**。`detect_captcha()` 靠 `uiautomator dump` 做关键词匹配，该命令被 `Killed`（exit 137）→ dump 恒空 → 滑块 / 人脸**不会被检出**，脚本照样打印 `{"status":"OK"}`。**别把这个 OK 当成「没触发风控」**：每 2~3 轮补一张截图看一眼。
+这张约 760×590 的小图交给模型，一次调用同时拿到余额与 `(n/N)`。**整屏截图别贴进对话**：一张全屏图约 1.5k tokens，且不进前缀缓存，之后每次调用都按未缓存价重算（实测一场 45 张图把 62% 的成本拖在了「未缓存输入」上）。
 
 ## 滑动：一律走拟人化轨迹脚本
 
@@ -166,8 +178,9 @@ python3 .agents/skills/taobao-browse-tasks/scripts/diff_shots.py <run_dir>/shots
 弹层内滚动后的后果与对策：
 
 - 「list 与滑动前一致」≠ 列表没动，不能当到底判据。到底用**截图底部完整露出常驻横幅**，或**再滑一次后行标题集合不变**。
+- 2026-12-04 农场复验：滑一次后列表区像素变化 **31.9%**（不滑的对照 0.0%），行文字与坐标**一字不差**；30 秒后仍冻结，直到离开弹层再回来才刷新。任何行程的滑动都会冻（260px 小行程同样冻）。`run_module.py` 判定「行签名不变 + 画面确实动了」后**不再停**：截图走系统 OCR（macOS Vision → `scripts/ocr_text.jxa`；Windows Windows.Media.Ocr → `scripts/ocr_text.ps1`，均系统自带、无需联网，一次约 1 秒），把文字 + 框位还原成同一套 Node 交给分类器，读到可做的行就点它继续跑；OCR 也读不出才按到底收尾，没有 OCR 后端的平台退回 `LIST_FROZEN` 停手。OCR 行与像素按钮列对 y（±26px）后才点，防 OCR 框位飘。
 - ⚠️ **`diff_shots.py` 在芭芭农场弹层长期卡在 ~90%**：常驻动画元素（限时角标、肥料袋、banner 飘动）让已静止的两张图也只有 90.3 / 90.7。照 98% 判会以为「还没到底」而无限下滑。像素比对只当辅助。
 - **农场弹层滚动效率低**：`distance=700` 只推进约 1 行（≈210px），`distance=900` 有时完全不动（淘金币一次能滚 4 行）。到底前预留 4~6 次下滑。
 - **弹层树里只有视口内的行**：最底一行 Button 高度被压到 30（正常 90），被裁切的行不可点——先滚再点。
-- **点击滚动后露出的元素不能靠 ref**（ref 指向旧行）。先再 list 碰运气；仍是旧树就按「首行按钮中心 y + 行距 × 行号」推算，或扫按钮列色块量中心（各模块的行距 / 按钮 x 见 `module-entry.md` 与模块文件）。用截图目测时记得按缩放系数换算，点完立刻 list 校验。
+- **点击滚动后露出的元素不能靠 ref**（ref 指向旧行）。脚本路径交给 `run_module.py` 的 OCR 兜底；手工场景用「首行按钮中心 y + 行距 × 行号」推算，或扫按钮列色块量中心（各模块的行距 / 按钮 x 见 `module-entry.md` 与模块文件）。用截图目测时记得按缩放系数换算，点完立刻 list 校验。
 - **数字锚点不受过期影响**：金币余额（`text="1137594"`）、「完成进度 13/20」、行 `(n/N)` 都是 `text` 字段，树冻结时照样读到变化。判「这一轮有没有被记账」看这些数字，不看坐标。

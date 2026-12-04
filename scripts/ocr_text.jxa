@@ -1,0 +1,39 @@
+// 截图 OCR（macOS Vision，经 osascript 调 ObjC 桥运行，无需编译）。
+// 输出 JSON [{t, bx, by, bw, bh}]，坐标为归一化值、原点左下（Vision 约定），
+// 由 Python 侧换算成像素左上原点。
+ObjC.import('Foundation');
+ObjC.import('AppKit');
+ObjC.import('Vision');
+
+function run(argv) {
+  var path = argv[0];
+  var img = $.NSImage.alloc.initWithContentsOfFile(path);
+  if (!img || img.isNil()) throw new Error('cannot open image: ' + path);
+  var rect = $.NSMakeRect(0, 0, img.size.width, img.size.height);
+  var cg = img.CGImageForProposedRectContextHints(rect, $(), $());
+
+  var req = $.VNRecognizeTextRequest.alloc.init;
+  req.recognitionLevel = 0;   // accurate
+  req.recognitionLanguages = $(['zh-Hans', 'en-US']);
+  req.usesLanguageCorrection = false;
+
+  var handler = $.VNImageRequestHandler.alloc.initWithCGImageOptions(cg, $());
+  handler.performRequestsError($([req]), $());
+
+  var res = req.results;
+  var out = [];
+  for (var i = 0; i < res.count; i++) {
+    var obs = res.objectAtIndex(i);
+    var cands = obs.topCandidates(1);
+    if (cands.count === 0) continue;
+    var s = ObjC.unwrap(cands.objectAtIndex(0).string);
+    if (!s) continue;
+    var bb = obs.boundingBox;
+    out.push({
+      t: s,
+      bx: bb.origin.x, by: bb.origin.y,
+      bw: bb.size.width, bh: bb.size.height,
+    });
+  }
+  return JSON.stringify(out);
+}
