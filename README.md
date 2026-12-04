@@ -14,6 +14,14 @@
 
 > **兼容性**：本 skill 只是一份标准的 `SKILL.md` + 参考文档 + 脚本，**任何支持 Agent Skill / 能用 MCP 工具的 AI Agent 理论上都可以加载使用**。
 
+## 分支说明
+
+- `main`：均衡分支（默认），AI 大模型决策优先，Token 消耗量中等。
+- `compress-refactor`：实验性分支，尝试压缩 skill；同样是 AI 大模型决策优先。压缩 skill 目前会增加模型思考压力，从而导致 Token 消耗量增加，Token 消耗量高。
+- `script-first`：实验性分支，脚本优先，尝试用脚本减少模型调用次数以节省 Token；但步骤过于固定会导致任务完成效果不够好，Token 消耗量低。
+
+以上 Token 消耗对比的测试基准模型：`DeepSeek-V4.1-Flash-1017`。
+
 ## 做什么 / 不做什么
 
 只做浏览类任务，其余一律跳过：
