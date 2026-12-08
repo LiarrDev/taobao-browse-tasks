@@ -56,6 +56,10 @@ def row_sig(rows):
     return [(r.title, r.tap[1]) for r in rows if r.progress and r.tap]
 
 
+def avoided(row, keys):
+    return any(k and k in row.title for k in keys or [])
+
+
 def match_row(rows, row):
     """同槽位按标题前缀匹配；别的行顶到同一 y 不算——那是点错行的入口。
 
@@ -232,6 +236,8 @@ def pick_ocr_row(im, png_path, args, slots, w, h):
     for r in rows:
         if not (r.todo and r.tap):
             continue
+        if avoided(r, getattr(args, "avoid", None)):
+            continue
         s = find_slot(slots, r)
         if s is not None and s["black"]:
             continue
@@ -275,7 +281,9 @@ def main():
     ap.add_argument("--cards", default="")
     ap.add_argument("--rest-min", type=float, default=1.0)
     ap.add_argument("--rest-max", type=float, default=6.0)
+    ap.add_argument("--avoid", default="", help="逗号分隔的标题关键词黑名单（如 天猫），命中跳过不点")
     args = ap.parse_args()
+    args.avoid = [k.strip() for k in args.avoid.split(",") if k.strip()]
 
     args.run_dir = os.path.abspath(args.run_dir)
     args.module_key = args.module_key or ("coins" if "金币" in args.module else
@@ -357,9 +365,11 @@ def main():
         for r in rows:
             if r.verdict == "SKIP" and r.title not in [s["title"] for s in skipped]:
                 skipped.append({"title": r.title, "reason": r.reason})
+            elif r.todo and avoided(r, args.avoid) and r.title not in [s["title"] for s in skipped]:
+                skipped.append({"title": r.title, "reason": "AVOID:名单"})
 
         ocr_pick = False
-        todo = [r for r in rows if r.todo and r.tap]
+        todo = [r for r in rows if r.todo and r.tap and not avoided(r, args.avoid)]
         row, slot = pick_row(todo, slots)
         if row is None:
             scrolls += 1
