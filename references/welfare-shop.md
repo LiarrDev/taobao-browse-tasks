@@ -1,6 +1,6 @@
 # 模块：淘宝福利购（手动触发）
 
-> 入口是 deeplink `https://m.tb.cn/h.jmGPoVQ`。**2026-11-22 已在 LIO-AN00（1176×2400）实测跑通**：4 轮 BROWSE 全部入账（+12 / +11 / +6 / +9 能量），当天 5 个任务全部完成。实测锚点见文末「实测数据」。
+> 入口是 deeplink `https://m.tb.cn/h.jBBcgA1`。**2026-11-22 已在 LIO-AN00（1176×2400）实测跑通**：4 轮 BROWSE 全部入账（+12 / +11 / +6 / +9 能量），当天 5 个任务全部完成。实测锚点见文末「实测数据」。
 
 只做浏览类任务，判定完全沿用 `task-classification.md`，**不新增白名单**。与「小黑盒集钥匙」一样是常驻的手动模块，默认运行不包含。
 
@@ -44,7 +44,7 @@ python3 .agents/skills/taobao-browse-tasks/scripts/screen_timeout.py \
 ## W1 打开 deeplink 进活动页
 
 ```bash
-adb -s <serial> shell am start -a android.intent.action.VIEW -d "https://m.tb.cn/h.jmGPoVQ" com.taobao.taobao
+adb -s <serial> shell am start -a android.intent.action.VIEW -d "https://m.tb.cn/h.jBBcgA1" com.taobao.taobao
 ```
 
 `adb` 取绝对路径（`which adb`），`-s` 跟 `mobile_list_available_devices` 返回的 id。
@@ -87,7 +87,7 @@ adb -s <serial> shell am start -a android.intent.action.VIEW -d "https://m.tb.cn
     - 2026-11-22 版：能量数字正下方，中心 ≈ **(858,670)**。
     - 2026-11-23 版：按钮画进能量卡右侧，中心 ≈ **(840,450)**；(858,670) 会点到「兑换中心」chip。
   - ⚠️ **坐标点不成立时不要连点**：页面被滑出顶部后按钮视觉位置会偏移，点歪会落在「兑换中心 / 待解锁」。先 `mobile_swipe_on_screen direction=down` 回顶再点；仍无反应就走「重新投递 deeplink」（见下条）。
-  - **抽屉重开最快的方式是重发 deeplink**：`am start ... -d "https://m.tb.cn/h.jmGPoVQ"` 对已在栈顶的实例会返回 `intent has been delivered to currently running top-most instance`，此时 H5 会重载并**自动弹出任务抽屉**，省掉找按钮这一步。
+  - **抽屉重开最快的方式是重发 deeplink**：`am start ... -d "https://m.tb.cn/h.jBBcgA1"` 对已在栈顶的实例会返回 `intent has been delivered to currently running top-most instance`，此时 H5 会重载并**自动弹出任务抽屉**，省掉找按钮这一步。
 - 点完 `sleep 2` → list，校验弹出任务抽屉：`J_WF_Drawer_N` + 标题「**做任务攒能量领红包**」+ 右上 X ≈ (1050,897)。
   - 抽屉行结构：首行 `node_N_task_0` 于 y=1224，**行距 ~243px**，按钮列中心 **x≈990**；首行按钮中心 ≈ **(990,1332)**，第二行 ≈ (990,1575)。
   - 2026-11-22 实测只有 **5 行**，滚到底无新行；每次返回后抽屉会关闭，**每轮都要重新点 (858,670) 打开**。
@@ -162,6 +162,15 @@ adb -s <serial> shell am start -a android.intent.action.VIEW -d "https://m.tb.cn
 - 逛有好券频道：单列会场，9 次弧线滑动，+9。
 - 去芭芭农场施肥：静置 18 秒不点施肥，+6（与 11-22 的 +9 不同，奖励随机）。
 - 单次进页 5 行一次做满约 10 分钟；做完 5 行后抽屉滚到底只有空白，无 footer 文案。
+
+### 2026-12-17 补充（形态 B 全流程实测，5 行全做满，能量 3832→3940）
+
+- **形态 B 实测命中**：进页弹「淘宝福利红包」图（「立即收下」无文本节点，构图中心 ≈ (470,1312)@940 截图 → 屏幕 **(589,1642)**）；点完 ~3.2s 弹「做任务攒能量领红包」浮层（「浏览15S主会场 可获能量值 10~80」）→「去浏览」按钮 ≈ **屏幕 (582,1674)**（浮层 X ≈ (584,1920)）。点「去浏览」后浮层关闭、就地任务，立刻上滑 1 次 + 静置 17s → 右下浮标转「**任务已完成 +19**」；**能量 DOM 不即时刷新**（仍 3832），重发 deeplink 后 3832→3851。
+- **完成行沉底不消失**：5 行做满后抽屉列表是「浏览15秒主会场(1/1)、浏览精选商品15秒(1/1)、搜索心仪宝贝浏览15秒(1/1)、逛有好券频道(1/1)、去芭芭农场施肥(1/1)」全「已完成」；重进不再出新槽位（无新周期）。做下一行前必须重新 list 取坐标（行整体上移）。
+- **搜索型结果页起滑点**：`BrowserActivity` 双列结果页从商品图区（y 1670~1750）上滑会触发系统「**保存到相册 / 取消**」长按弹窗 → 点「取消」(屏幕 ≈ (580,2325)) 后改从标题文字区起滑（`--y-min 1800 --y-max 1860`）；该页是 `BrowserActivity`，与「搜索有福利」`BrowserUpperActivity` 不同窗口，BACK×2 落点：结果页 → 搜索页 → 活动页。
+- **逛有好券频道起滑点**：单列会场左侧是商品图，起滑改到右列文字区 `--x-min 480 --x-max 540`（10 次弧线滑动 → +6），避免点在图上。
+- **重发 deeplink 偶尔不自动弹抽屉**：页面会重载到滚动位置（无抽屉）→ 向上滚回顶部（`mobile_swipe_on_screen direction=down`）或再发一次 deeplink，抽屉出现后核对完成行；抽屉滚到底最后一行下方是空白。
+- 本轮实测实得：弹窗 +19、浏览精选商品 +62、搜索心仪宝贝 +14、逛有好券 +6、农场 +7（+62/+14 明显高于 11 月，奖励随机）。
 
 ## 已知坑（本模块特有）
 

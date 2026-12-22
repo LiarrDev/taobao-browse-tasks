@@ -125,7 +125,7 @@ def write_report(
         lines.append("## 多轮槽位进度\n")
         for (module, name), (n, total) in slots.items():
             key = (module, name)
-            if slot_full.get(key):
+            if slot_full.get(key) or n >= total:
                 full += 1
                 flag, shown = "做满 ✅", f"{total}/{total}"
             elif slot_truncated.get(key):
